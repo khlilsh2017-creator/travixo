@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../supabase.dart';
 import '../theme/app_theme.dart';
 import 'admin_crud_screens.dart';
+import 'admin_resorts_screen.dart';
 import 'auth_screens.dart';
 import 'notifications_sheet.dart';
 import 'support_chat_screen.dart';
@@ -1864,6 +1865,18 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
         () async {
           await Navigator.push(context,
               MaterialPageRoute(builder: (_) => const AdminHotelsScreen()));
+          _loadStats();
+        },
+      ),
+      (
+        Icons.beach_access_rounded,
+        bi('إدارة المنتجعات والاستراحات', 'Resorts & Lounges'),
+        bi('إضافة وتعديل المنتجعات والوحدات والصور والأسعار',
+            'Manage resorts, units, images & prices'),
+        TIColors.cardResorts,
+        () async {
+          await Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const AdminResortsScreen()));
           _loadStats();
         },
       ),
