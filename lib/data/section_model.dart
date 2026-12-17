@@ -1,33 +1,115 @@
 import 'package:flutter/material.dart';
 
-/// أيقونات جاهزة لاختيارها عند إنشاء قسم جديد
+/// مكتبة موسّعة من الأيقونات لاختيارها عند إضافة خدمات رئيسية أو أقسام جديدة
 const Map<String, IconData> kSectionIcons = {
+  'villa': Icons.villa_rounded,
+  'chalet': Icons.chalet_rounded,
+  'pool': Icons.pool_rounded,
+  'beach': Icons.beach_access_rounded,
+  'hotel': Icons.apartment_rounded,
+  'holiday_village': Icons.holiday_village_rounded,
+  'cabin': Icons.cabin_rounded,
+  'house': Icons.house_rounded,
   'restaurant': Icons.restaurant_rounded,
   'cafe': Icons.local_cafe_rounded,
-  'villa': Icons.villa_rounded,
-  'event': Icons.celebration_rounded,
-  'shopping': Icons.shopping_bag_rounded,
-  'guide': Icons.tour_rounded,
+  'bakery': Icons.bakery_dining_rounded,
+  'fastfood': Icons.fastfood_rounded,
+  'car': Icons.directions_car_rounded,
+  'bus': Icons.directions_bus_rounded,
+  'taxi': Icons.local_taxi_rounded,
   'flight': Icons.flight_takeoff_rounded,
   'boat': Icons.directions_boat_rounded,
-  'medical': Icons.local_hospital_rounded,
-  'camp': Icons.cabin_rounded,
-  'sport': Icons.sports_soccer_rounded,
+  'luggage': Icons.luggage_rounded,
+  'tour': Icons.tour_rounded,
+  'map': Icons.map_rounded,
+  'park': Icons.park_rounded,
+  'landscape': Icons.landscape_rounded,
+  'museum': Icons.museum_rounded,
+  'mosque': Icons.mosque_rounded,
+  'event': Icons.celebration_rounded,
+  'theater': Icons.theater_comedy_rounded,
+  'music': Icons.music_note_rounded,
+  'shopping': Icons.shopping_bag_rounded,
+  'store': Icons.storefront_rounded,
+  'gift': Icons.card_giftcard_rounded,
   'camera': Icons.photo_camera_rounded,
+  'spa': Icons.spa_rounded,
+  'sport': Icons.sports_soccer_rounded,
+  'fitness': Icons.fitness_center_rounded,
+  'family': Icons.family_restroom_rounded,
+  'child': Icons.child_friendly_rounded,
+  'medical': Icons.local_hospital_rounded,
+  'pharmacy': Icons.local_pharmacy_rounded,
+  'delivery': Icons.delivery_dining_rounded,
+  'currency': Icons.currency_exchange_rounded,
+  'wifi': Icons.wifi_rounded,
   'star': Icons.auto_awesome_rounded,
+  'offer': Icons.local_offer_rounded,
   'category': Icons.grid_view_rounded,
 };
 
-/// ألوان جاهزة لاختيارها عند إنشاء قسم جديد
+/// تسميات عربية للأيقونات لتسهيل الاختيار في لوحة الإدارة
+const Map<String, String> kSectionIconLabels = {
+  'villa': 'شاليه / فيلا',
+  'chalet': 'شاليه جبلي',
+  'pool': 'مسبح / منتجع',
+  'beach': 'شاطئ / استراحة',
+  'hotel': 'فندق',
+  'holiday_village': 'قرية سياحية',
+  'cabin': 'مخيم / كوخ',
+  'house': 'شقق مفروشة',
+  'restaurant': 'مطاعم',
+  'cafe': 'مقاهي',
+  'bakery': 'حلويات ومخابز',
+  'fastfood': 'وجبات سريعة',
+  'car': 'سيارات',
+  'bus': 'باصات ونقل',
+  'taxi': 'تاكسي',
+  'flight': 'طيران',
+  'boat': 'رحلات بحرية',
+  'luggage': 'رحلات',
+  'tour': 'مرشد سياحي',
+  'map': 'خرائط',
+  'park': 'حدائق ومنتزهات',
+  'landscape': 'جبال وطبيعة',
+  'museum': 'متاحف وتراث',
+  'mosque': 'مساجد ومعالم',
+  'event': 'فعاليات وحفلات',
+  'theater': 'ترفيه',
+  'music': 'موسيقى',
+  'shopping': 'تسوق ومولات',
+  'store': 'متاجر',
+  'gift': 'هدايا وتذكارات',
+  'camera': 'تصوير',
+  'spa': 'سبا واستجمام',
+  'sport': 'رياضة وملاعب',
+  'fitness': 'نوادي صحية',
+  'family': 'عائلات',
+  'child': 'أطفال وألعاب',
+  'medical': 'مستشفيات',
+  'pharmacy': 'صيدليات',
+  'delivery': 'توصيل',
+  'currency': 'صرافة',
+  'wifi': 'إنترنت واتصالات',
+  'star': 'مميز / VIP',
+  'offer': 'عروض',
+  'category': 'قسم عام',
+};
+
+/// ألوان جاهزة موسّعة لاختيارها عند إنشاء خدمة أو قسم جديد
 const List<String> kSectionColors = [
   '#F97316', // برتقالي
   '#0EA5E9', // أزرق سماوي
   '#10B981', // أخضر زمردي
+  '#14B8A6', // فيروزي
   '#8B5CF6', // بنفسجي
   '#EC4899', // وردي
   '#EAB308', // ذهبي
   '#EF4444', // أحمر
-  '#14B8A6', // فيروزي
+  '#3B82F6', // أزرق ملكي
+  '#6366F1', // نيلي
+  '#84CC16', // أخضر ليموني
+  '#D97706', // كهرماني
 ];
 
 Color parseHexColor(String hex, {Color fallback = const Color(0xFFF97316)}) {
@@ -42,7 +124,7 @@ Color parseHexColor(String hex, {Color fallback = const Color(0xFFF97316)}) {
   return fallback;
 }
 
-/// نموذج قسم مخصص قابل للإضافة والتحكم من لوحة الإدارة
+/// نموذج قسم / خدمة رئيسية مخصصة قابلة للإضافة والتحكم من لوحة الإدارة
 class AppSection {
   final String id;
   final String nameAr;
@@ -229,7 +311,7 @@ class SectionItem {
   }
 }
 
-/// إعدادات التحكم بالإضافة على مستوى التطبيق والأقسام
+/// إعدادات التحكم بالإضافة وصورة البانر الرئيسي
 class AdditionControls {
   final bool globalAddingEnabled;
   final bool allowAddHotels;
@@ -239,6 +321,7 @@ class AdditionControls {
   final bool allowAddOffers;
   final bool allowAddCustomSections;
   final bool requireReviewBeforePublish;
+  final String heroBannerUrl;
 
   const AdditionControls({
     this.globalAddingEnabled = true,
@@ -249,6 +332,7 @@ class AdditionControls {
     this.allowAddOffers = true,
     this.allowAddCustomSections = true,
     this.requireReviewBeforePublish = false,
+    this.heroBannerUrl = '',
   });
 
   bool get canAddHotels => globalAddingEnabled && allowAddHotels;
@@ -268,6 +352,7 @@ class AdditionControls {
     bool? allowAddOffers,
     bool? allowAddCustomSections,
     bool? requireReviewBeforePublish,
+    String? heroBannerUrl,
   }) {
     return AdditionControls(
       globalAddingEnabled: globalAddingEnabled ?? this.globalAddingEnabled,
@@ -280,6 +365,7 @@ class AdditionControls {
           allowAddCustomSections ?? this.allowAddCustomSections,
       requireReviewBeforePublish:
           requireReviewBeforePublish ?? this.requireReviewBeforePublish,
+      heroBannerUrl: heroBannerUrl ?? this.heroBannerUrl,
     );
   }
 
@@ -292,6 +378,7 @@ class AdditionControls {
         'allow_add_offers': allowAddOffers,
         'allow_add_custom_sections': allowAddCustomSections,
         'require_review_before_publish': requireReviewBeforePublish,
+        'hero_banner_url': heroBannerUrl,
       };
 
   factory AdditionControls.fromMap(Map<String, dynamic> m) {
@@ -304,6 +391,7 @@ class AdditionControls {
       allowAddOffers: m['allow_add_offers'] != false,
       allowAddCustomSections: m['allow_add_custom_sections'] != false,
       requireReviewBeforePublish: m['require_review_before_publish'] == true,
+      heroBannerUrl: m['hero_banner_url']?.toString() ?? '',
     );
   }
 }

@@ -126,12 +126,45 @@ class _AdminImagePickerSection extends StatelessWidget {
             if (url.isEmpty) return const SizedBox.shrink();
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: SmartNetworkImage(
-                url: url,
-                height: 140,
-                width: double.infinity,
-                cacheWidth: 640,
-                borderRadius: BorderRadius.circular(14),
+              child: Stack(
+                children: [
+                  SmartNetworkImage(
+                    url: url,
+                    height: 140,
+                    width: double.infinity,
+                    cacheWidth: 640,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Material(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(999),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => controller.clear(),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.delete_outline,
+                                  color: Colors.white, size: 15),
+                              SizedBox(width: 4),
+                              Text('إزالة الصورة',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             );
           },

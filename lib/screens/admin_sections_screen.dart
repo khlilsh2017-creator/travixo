@@ -145,45 +145,54 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen>
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'أيقونة القسم',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                    Text(
+                      'أيقونة الخدمة (${kSectionIcons.length} رمز متاح — المختار: ${kSectionIconLabels[iconKey] ?? iconKey})',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13),
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: kSectionIcons.entries.map((e) {
-                        final selected = e.key == iconKey;
-                        final col = parseHexColor(colorHex);
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => setS(() => iconKey = e.key),
-                          child: Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? col
-                                  : Theme.of(ctx).cardColor,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: selected
-                                    ? col
-                                    : Theme.of(ctx)
-                                        .dividerColor
-                                        .withOpacity(0.5),
+                    SizedBox(
+                      height: 165,
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: kSectionIcons.entries.map((e) {
+                            final selected = e.key == iconKey;
+                            final col = parseHexColor(colorHex);
+                            final lbl = kSectionIconLabels[e.key] ?? e.key;
+                            return Tooltip(
+                              message: lbl,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => setS(() => iconKey = e.key),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? col
+                                        : Theme.of(ctx).cardColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: selected
+                                          ? col
+                                          : Theme.of(ctx)
+                                              .dividerColor
+                                              .withOpacity(0.5),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    e.value,
+                                    size: 21,
+                                    color: selected ? Colors.white : col,
+                                  ),
+                                ),
                               ),
-                            ),
-                            child: Icon(
-                              e.value,
-                              size: 20,
-                              color: selected ? Colors.white : col,
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                            );
+                          }).toList(),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 14),
                     const Text(
@@ -786,6 +795,50 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen>
               value: controls.allowAddOffers,
               enabled: controls.globalAddingEnabled,
               onChanged: (v) => update(controls.copyWith(allowAddOffers: v)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _controlCard(
+          title: 'صورة البانر الرئيسي (الواجهة الرئيسية)',
+          children: [
+            if (controls.heroBannerUrl.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SmartNetworkImage(
+                  url: controls.heroBannerUrl.trim(),
+                  height: 130,
+                  width: double.infinity,
+                  cacheWidth: 640,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () async {
+                    final url = await ImageUploadService.pickAndUpload(
+                      context,
+                      prefix: 'hero_banner',
+                      bucket: 'section-images',
+                    );
+                    if (url != null) {
+                      await update(controls.copyWith(heroBannerUrl: url));
+                    }
+                  },
+                  icon: const Icon(Icons.upload_rounded, size: 18),
+                  label: const Text('تغيير صورة البانر (مضغوطة)'),
+                ),
+                if (controls.heroBannerUrl.trim().isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        update(controls.copyWith(heroBannerUrl: '')),
+                    icon: const Icon(Icons.restore_rounded, size: 18),
+                    label: const Text('استعادة الافتراضية'),
+                  ),
+              ],
             ),
           ],
         ),

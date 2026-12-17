@@ -75,6 +75,16 @@ const Map<String, String> kProvinceImgs = {
   'rima': 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=75',
 };
 
+/// التحقق من أن رابط الصورة صالح وليس من الروابط المنتهية القديمة
+bool isUsableImageUrl(String? url) {
+  if (url == null) return false;
+  final u = url.trim();
+  if (u.isEmpty) return false;
+  if (!u.startsWith('http://') && !u.startsWith('https://')) return false;
+  if (u.contains('z-cdn.chatglm.cn')) return false;
+  return true;
+}
+
 String hotelImg(String provinceId, int index) =>
     kProvinceImgs[provinceId] ?? kDemoImg;
 
@@ -167,8 +177,8 @@ class Hotel {
   final String? imageUrl;
 
   /// صورة الفندق — من قاعدة البيانات إن وُجدت، وإلا المحلية
-  String img() => (imageUrl != null && imageUrl!.isNotEmpty)
-      ? imageUrl!
+  String img() => isUsableImageUrl(imageUrl)
+      ? imageUrl!.trim()
       : (kHotelImgs[id] ?? hotelImg(provinceId, id.hashCode.abs()));
 
   const Hotel({
@@ -222,8 +232,8 @@ class Car {
   final double driverRating;
   final String? imageUrl;
 
-  String img() => (imageUrl != null && imageUrl!.isNotEmpty)
-      ? imageUrl!
+  String img() => isUsableImageUrl(imageUrl)
+      ? imageUrl!.trim()
       : carImg(id);
 
   const Car({

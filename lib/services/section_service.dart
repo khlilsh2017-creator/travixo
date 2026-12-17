@@ -15,6 +15,21 @@ class SectionService {
   static const String _localSectionsKey = 'travixo_custom_sections_v1';
   static const String _localItemsPrefix = 'travixo_section_items_v1_';
   static const String _localControlsKey = 'travixo_addition_controls_v1';
+  static const String _seededKey = 'travixo_seeded_default_sections_v1';
+
+  static final List<AppSection> _defaultSections = [
+    const AppSection(
+      id: 'sec_chalets_default',
+      nameAr: 'شاليهات',
+      nameEn: 'Chalets',
+      description: 'أفضل الشاليهات والاستراحات العائلية الخاصة',
+      iconKey: 'villa',
+      colorHex: '#0EA5E9',
+      isActive: true,
+      allowAdding: true,
+      sortOrder: 0,
+    ),
+  ];
 
   // ==================== الأقسام ====================
 
@@ -28,6 +43,10 @@ class SectionService {
       final list = List<Map<String, dynamic>>.from(rows as List)
           .map(AppSection.fromMap)
           .toList();
+      if (list.isEmpty) {
+        final local = loadLocalSections(prefs);
+        if (local.isNotEmpty) return local;
+      }
       await _saveLocalSections(prefs, list);
       return list;
     } catch (_) {
@@ -37,7 +56,17 @@ class SectionService {
 
   List<AppSection> loadLocalSections(SharedPreferences prefs) {
     final raw = prefs.getString(_localSectionsKey);
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null || raw.isEmpty) {
+      if (prefs.getBool(_seededKey) != true) {
+        prefs.setBool(_seededKey, true);
+        prefs.setString(
+          _localSectionsKey,
+          jsonEncode(_defaultSections.map((s) => s.toJson()).toList()),
+        );
+        return List<AppSection>.from(_defaultSections);
+      }
+      return [];
+    }
     try {
       final list = (jsonDecode(raw) as List)
           .map((e) => AppSection.fromMap(Map<String, dynamic>.from(e)))

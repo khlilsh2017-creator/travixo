@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import 'assistant_screen.dart';
 import 'best_places_screen.dart';
 import 'custom_section_screen.dart';
+import 'resorts_public_screen.dart';
 import '../widgets/smart_network_image.dart';
 import 'details_screens.dart';
 import 'haptic.dart';
@@ -53,7 +54,7 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _heroBanner(context, l),
+                      _heroBanner(context, l, state),
                       const SizedBox(height: 24),
                       _servicesGrid(context, l, state),
                       const SizedBox(height: 24),
@@ -196,8 +197,11 @@ class HomeScreen extends StatelessWidget {
   }
 
   // ==================== Hero Banner ====================
-  Widget _heroBanner(BuildContext context, AppLocalizations l) {
-    final heroImg = kProvinceImgs['sanaa'] ?? kDemoImg;
+  Widget _heroBanner(BuildContext context, AppLocalizations l, AppState state) {
+    final customBanner = state.additionControls.heroBannerUrl.trim();
+    final heroImg = isUsableImageUrl(customBanner)
+        ? customBanner
+        : (kProvinceImgs['sanaa'] ?? kDemoImg);
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
@@ -372,12 +376,11 @@ class HomeScreen extends StatelessWidget {
             .push(MaterialPageRoute(builder: (_) => const TripPlannerScreen()))
       ),
       (
-        l.isArabic ? 'منتجعات واستراحات' : 'Resorts',
-        Icons.beach_access_rounded,
+        l.isArabic ? 'منتجعات' : 'Resorts',
+        Icons.pool_rounded,
         TIColors.cardResorts,
         () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => const DetailsScreen(
-                service: ServiceType.hotel, targetId: 'list')))
+            builder: (_) => const ResortsPublicScreen()))
       ),
       (
         l.isArabic ? 'أفضل الأماكن' : 'Best Places',
@@ -688,13 +691,11 @@ class HomeScreen extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    h.img(),
+                  SmartNetworkImage(
+                    url: h.img(),
                     fit: BoxFit.cover,
-                  cacheWidth: 640,
-                  filterQuality: FilterQuality.medium,
-                    errorBuilder: (_, __, ___) =>
-                        Container(color: TIColors.navy),
+                    cacheWidth: 640,
+                    fallbackIcon: Icons.apartment_rounded,
                   ),
                   Positioned(
                     top: 10,
