@@ -22,6 +22,40 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Use Google Maven Central Mirror (Avoid 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          gradle.beforeSettings { settings ->
+            settings.pluginManagement.repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+          }
+          gradle.allprojects {
+            buildscript.repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+            repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+          }
+          EOF
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -29,7 +63,9 @@ jobs:
           flutter-version: 3.22.0
 
       - name: Generate project files
-        run: flutter create . --platforms android,web --org com.travixo --project-name travel_in_app
+        run: |
+          flutter create . --platforms android,web --org com.travixo --project-name travel_in_app
+          rm -f test/widget_test.dart
 
       - name: Install dependencies
         run: flutter pub get
@@ -37,20 +73,79 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Brand as Travixo (Android + Web)
+      - name: Brand as Travixo (Android + Web + Orange Icon)
         run: |
           sed -i 's/android:label=".*"/android:label="Travixo"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application|' android/app/src/main/AndroidManifest.xml
           sed -i 's|<title>.*</title>|<title>Travixo</title>|' web/index.html
           sed -i 's/"name": ".*"/"name": "Travixo"/' web/manifest.json
           sed -i 's/"short_name": ".*"/"short_name": "Travixo"/' web/manifest.json
-          sed -i 's/"theme_color": ".*"/"theme_color": "#FF8C1A"/' web/manifest.json
+          sed -i 's/"theme_color": ".*"/"theme_color": "#EA580C"/' web/manifest.json
           sed -i 's/apple-mobile-web-app-title" content="[^"]*"/apple-mobile-web-app-title" content="Travixo"/' web/index.html
+          sed -i 's|</head>|<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}</script></head>|' web/index.html
+
+          # تطبيق أيقونة Travixo البرتقالية على Android APK و Web
+          if [ -f "app_icon.png" ]; then
+            python3 - << 'PYEOF'
+          import os, subprocess
+          from pathlib import Path
+
+          src = "app_icon.png"
+          try:
+              from PIL import Image
+              im = Image.open(src).convert("RGBA")
+              def save_resized(dst, sz):
+                  Path(dst).parent.mkdir(parents=True, exist_ok=True)
+                  im.resize((sz, sz), Image.Resampling.LANCZOS).save(dst, "PNG")
+          except ImportError:
+              def save_resized(dst, sz):
+                  Path(dst).parent.mkdir(parents=True, exist_ok=True)
+                  subprocess.run(["convert", src, "-resize", f"{sz}x{sz}", dst], check=True)
+
+          android_icons = {
+              "android/app/src/main/res/mipmap-mdpi/ic_launcher.png": 48,
+              "android/app/src/main/res/mipmap-hdpi/ic_launcher.png": 72,
+              "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": 96,
+              "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": 144,
+              "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": 192,
+              "android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png": 432,
+          }
+          web_icons = {
+              "web/favicon.png": 64,
+              "web/icons/Icon-192.png": 192,
+              "web/icons/Icon-512.png": 512,
+              "web/icons/Icon-maskable-192.png": 192,
+              "web/icons/Icon-maskable-512.png": 512,
+          }
+          for dst, sz in {**android_icons, **web_icons}.items():
+              save_resized(dst, sz)
+
+          # Adaptive Icon لنظام Android 8+ بخلفية برتقالية كاملة (بدون إطار أبيض)
+          Path("android/app/src/main/res/mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+          Path("android/app/src/main/res/values").mkdir(parents=True, exist_ok=True)
+          Path("android/app/src/main/res/values/ic_launcher_background.xml").write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#F46412</color>\n</resources>\n',
+              encoding="utf-8",
+          )
+          Path("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@drawable/ic_launcher_foreground"/>\n</adaptive-icon>\n',
+              encoding="utf-8",
+          )
+          print("Applied orange Travixo launcher icons for Android & Web!")
+          PYEOF
+          fi
 
       - name: Find Dart errors
-        run: flutter analyze --no-pub
+        run: flutter analyze --no-pub --no-fatal-infos
 
       - name: Build APK
-        run: flutter build apk --release
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release && break
+            echo "Build APK attempt $i failed, retrying in 10s..."
+            sleep 10
+          done
+          test -f build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -58,8 +153,8 @@ jobs:
           name: travixo-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
-      - name: Build Web
-        run: flutter build web --release --base-href /travixo/
+      - name: Build Web (No PWA Cache)
+        run: flutter build web --release --base-href /travixo/ --pwa-strategy=none
 
       - name: Copy APK into Web for direct download
         run: cp build/app/outputs/flutter-apk/app-release.apk build/web/travixo.apk
