@@ -570,6 +570,8 @@ class _ProvinceSheet extends StatelessWidget {
                 width: double.infinity,
                 child: Image.network(province.img(),
                     fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                     errorBuilder: (c, e, s) => Container(
                         color: TIColors.orangeSoft,
                         child: const Icon(Icons.place,
@@ -668,6 +670,8 @@ class _ProvinceSheet extends StatelessWidget {
                 height: 60,
                 child: Image.network(h.img(),
                     fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                     errorBuilder: (c, e, s) => Container(
                         color: TIColors.orangeSoft,
                         child:

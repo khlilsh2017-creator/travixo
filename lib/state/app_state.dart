@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models.dart';
+import '../data/section_model.dart';
+import '../services/section_service.dart';
 import '../data/demo_data.dart';
 import '../data/real_hotels_data.dart';
 import '../l10n/app_localizations.dart';
@@ -44,6 +46,11 @@ class AppState extends ChangeNotifier {
   List<Hotel> liveHotels = [];
   List<Car> liveCars = [];
   List<Offer> liveOffers = [];
+  final SectionService _sectionService = SectionService();
+  List<AppSection> customSections = [];
+  AdditionControls additionControls = const AdditionControls();
+  List<AppSection> get activeCustomSections =>
+      customSections.where((s) => s.isActive).toList();
   bool isOffline = false;
   List<Booking> pendingSyncBookings = [];
 
@@ -93,9 +100,12 @@ class AppState extends ChangeNotifier {
     notifications = prefs.getStringList('notifications') ?? [];
     _readNotifIds = (prefs.getStringList('read_notif_ids') ?? []).toSet();
     _loadOfflineCaches();
+    customSections = _sectionService.loadLocalSections(prefs);
+    additionControls = _sectionService.loadLocalControls(prefs);
     notifyListeners();
     syncFromSupabase();
     fetchLiveCatalog();
+    loadSectionsAndControls();
     startNotificationsStream();
   }
 
@@ -177,19 +187,20 @@ class AppState extends ChangeNotifier {
 
   Future<void> fetchLiveCatalog() async {
     try {
-      final provRows = await supabase.from('provinces').select();
-      final hotelRows =
-          await supabase.from('hotels').select().order('hotel_id');
-      final roomRows =
-          await supabase.from('hotel_rooms').select().order('room_id');
-      final drvRows = await supabase.from('drivers').select();
-      final carRows =
-          await supabase.from('vehicles').select().order('vehicle_id');
-      final offerRows = await supabase
-          .from('offers')
-          .select()
-          .eq('active', true)
-          .order('offer_id');
+      final results = await Future.wait([
+        supabase.from('provinces').select(),
+        supabase.from('hotels').select().order('hotel_id'),
+        supabase.from('hotel_rooms').select().order('room_id'),
+        supabase.from('drivers').select(),
+        supabase.from('vehicles').select().order('vehicle_id'),
+        supabase.from('offers').select().eq('active', true).order('offer_id'),
+      ]);
+      final provRows = results[0];
+      final hotelRows = results[1];
+      final roomRows = results[2];
+      final drvRows = results[3];
+      final carRows = results[4];
+      final offerRows = results[5];
 
       final rawPayload = {
         'provinces': List<Map<String, dynamic>>.from(provRows as List),
@@ -817,5 +828,65 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _notifSub?.cancel();
     super.dispose();
+  }
+
+  // ============ الأقسام المخصصة والتحكم بالإضافة ============
+
+  Future<void> loadSectionsAndControls() async {
+    try {
+      final res = await Future.wait([
+        _sectionService.fetchSections(prefs),
+        _sectionService.fetchControls(prefs),
+      ]);
+      customSections = res[0] as List<AppSection>;
+      additionControls = res[1] as AdditionControls;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> saveCustomSection(AppSection section,
+      {bool isEdit = false}) async {
+    if (isEdit && section.id.isNotEmpty) {
+      final updated = await _sectionService.updateSection(prefs, section);
+      final idx = customSections.indexWhere((s) => s.id == updated.id);
+      if (idx != -1) {
+        customSections[idx] = updated;
+      } else {
+        customSections.add(updated);
+      }
+    } else {
+      final created = await _sectionService.createSection(prefs, section);
+      customSections.add(created);
+    }
+    customSections.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    notifyListeners();
+  }
+
+  Future<void> deleteCustomSection(String sectionId) async {
+    await _sectionService.deleteSection(prefs, sectionId);
+    customSections.removeWhere((s) => s.id == sectionId);
+    notifyListeners();
+  }
+
+  Future<void> reorderCustomSection(int oldIndex, int newIndex) async {
+    if (oldIndex < 0 ||
+        oldIndex >= customSections.length ||
+        newIndex < 0 ||
+        newIndex >= customSections.length) {
+      return;
+    }
+    final moved = customSections.removeAt(oldIndex);
+    customSections.insert(newIndex, moved);
+    for (var i = 0; i < customSections.length; i++) {
+      customSections[i] = customSections[i].copyWith(sortOrder: i);
+      await _sectionService.updateSection(prefs, customSections[i]);
+    }
+    notifyListeners();
+  }
+
+  Future<void> updateAdditionControls(AdditionControls controls) async {
+    additionControls = controls;
+    notifyListeners();
+    await _sectionService.saveControls(prefs, controls);
   }
 }

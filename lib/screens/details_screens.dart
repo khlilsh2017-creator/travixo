@@ -176,6 +176,8 @@ class _Tile extends StatelessWidget {
                       width: 56,
                       height: 56,
                       fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                       errorBuilder: (_, __, ___) => Center(
                           child: Icon(icon, color: TIColors.orangeDeep)),
                     )
@@ -261,6 +263,8 @@ class _HotelDetailsState extends State<_HotelDetails> {
                 Image.network(
                   hotel.img(),
                   fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                   errorBuilder: (_, __, ___) =>
                       Container(color: TIColors.navy),
                 ),
@@ -714,6 +718,8 @@ class _CarDetailsState extends State<_CarDetails> {
                   height: 210,
                   width: double.infinity,
                   fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                   errorBuilder: (_, __, ___) => Container(
                       height: 210,
                       color: TIColors.orangeTint,
@@ -901,6 +907,8 @@ class _TourDetailsState extends State<_TourDetails> {
                 height: 210,
                 width: double.infinity,
                 fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                 errorBuilder: (_, __, ___) => Container(
                     height: 210,
                     color: TIColors.orangeTint,

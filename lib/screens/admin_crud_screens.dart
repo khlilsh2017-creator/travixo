@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/image_upload_service.dart';
+import '../widgets/smart_network_image.dart';
 import '../state/app_state.dart';
 import '../supabase.dart';
 import '../theme/app_theme.dart';
@@ -17,32 +17,14 @@ Future<void> logAdminAction(String action,
   } catch (_) {}
 }
 
-/// رفع صورة من الجهاز إلى Supabase Storage وإرجاع رابطها العام
+/// رفع صورة مضغوطة وسريعة من الجهاز إلى Supabase Storage وإرجاع رابطها العام
 Future<String?> pickAndUploadAdminImage(
     BuildContext context, String prefix) async {
-  try {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 75,
-      maxWidth: 1024,
-    );
-    if (picked == null) return null;
-    final bytes = await picked.readAsBytes();
-    final path = '${prefix}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    await supabase.storage.from('avatars').uploadBinary(
-          path,
-          bytes,
-          fileOptions: const FileOptions(upsert: true),
-        );
-    return supabase.storage.from('avatars').getPublicUrl(path);
-  } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('فشل رفع الصورة: $e')),
-      );
-    }
-    return null;
-  }
+  return ImageUploadService.pickAndUpload(
+    context,
+    prefix: prefix,
+    bucket: 'avatars',
+  );
 }
 
 /// نافذة تأكيد الحذف المشتركة
@@ -134,29 +116,26 @@ class _AdminImagePickerSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = controller.text.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (url.isNotEmpty) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.network(
-              url,
-              height: 140,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                height: 90,
-                color: TIColors.orangeTint,
-                alignment: Alignment.center,
-                child: const Text('تعذّر معاينة الرابط',
-                    style: TextStyle(fontSize: 12)),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (_, val, __) {
+            final url = val.text.trim();
+            if (url.isEmpty) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SmartNetworkImage(
+                url: url,
+                height: 140,
+                width: double.infinity,
+                cacheWidth: 640,
+                borderRadius: BorderRadius.circular(14),
               ),
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
+            );
+          },
+        ),
         Row(
           children: [
             Expanded(
@@ -569,9 +548,25 @@ class _AdminVehiclesScreenState extends State<AdminVehiclesScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('إضافة سيارة'),
+        onPressed: () {
+          final allowed =
+              AppState.instance?.additionControls.canAddVehicles ?? true;
+          if (!allowed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('إضافة السيارات مقفلة حالياً من «التحكم بالإضافة»'),
+              ),
+            );
+            return;
+          }
+          _openForm();
+        },
+        icon: Icon((AppState.instance?.additionControls.canAddVehicles ?? true)
+            ? Icons.add
+            : Icons.lock_rounded),
+        label: Text((AppState.instance?.additionControls.canAddVehicles ?? true)
+            ? 'إضافة سيارة'
+            : 'الإضافة مقفلة'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -666,6 +661,8 @@ class _AdminVehiclesScreenState extends State<AdminVehiclesScreen> {
                                             Image.network(
                                               img,
                                               fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                                               errorBuilder: (_, __, ___) =>
                                                   Container(
                                                 color: TIColors.orangeTint,
@@ -1111,9 +1108,25 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('إضافة فندق'),
+        onPressed: () {
+          final allowed =
+              AppState.instance?.additionControls.canAddHotels ?? true;
+          if (!allowed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('إضافة الفنادق مقفلة حالياً من «التحكم بالإضافة»'),
+              ),
+            );
+            return;
+          }
+          _openForm();
+        },
+        icon: Icon((AppState.instance?.additionControls.canAddHotels ?? true)
+            ? Icons.add
+            : Icons.lock_rounded),
+        label: Text((AppState.instance?.additionControls.canAddHotels ?? true)
+            ? 'إضافة فندق'
+            : 'الإضافة مقفلة'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -1211,6 +1224,8 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
                                             Image.network(
                                               img,
                                               fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                                               errorBuilder: (_, __, ___) =>
                                                   Container(
                                                 color: TIColors.orangeTint,
@@ -1901,9 +1916,25 @@ class _AdminDriversScreenState extends State<AdminDriversScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('إضافة سائق'),
+        onPressed: () {
+          final allowed =
+              AppState.instance?.additionControls.canAddDrivers ?? true;
+          if (!allowed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('إضافة السائقين مقفلة حالياً من «التحكم بالإضافة»'),
+              ),
+            );
+            return;
+          }
+          _openForm();
+        },
+        icon: Icon((AppState.instance?.additionControls.canAddDrivers ?? true)
+            ? Icons.add
+            : Icons.lock_rounded),
+        label: Text((AppState.instance?.additionControls.canAddDrivers ?? true)
+            ? 'إضافة سائق'
+            : 'الإضافة مقفلة'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -2207,9 +2238,25 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('إضافة عرض'),
+        onPressed: () {
+          final allowed =
+              AppState.instance?.additionControls.canAddOffers ?? true;
+          if (!allowed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('إضافة العروض مقفلة حالياً من «التحكم بالإضافة»'),
+              ),
+            );
+            return;
+          }
+          _openForm();
+        },
+        icon: Icon((AppState.instance?.additionControls.canAddOffers ?? true)
+            ? Icons.add
+            : Icons.lock_rounded),
+        label: Text((AppState.instance?.additionControls.canAddOffers ?? true)
+            ? 'إضافة عرض'
+            : 'الإضافة مقفلة'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

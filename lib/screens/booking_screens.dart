@@ -405,6 +405,8 @@ class BookingsTab extends StatelessWidget {
                   width: 46,
                   height: 46,
                   fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                   errorBuilder: (_, __, ___) => Center(
                     child: Icon(
                         switch (b.service) {

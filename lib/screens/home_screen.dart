@@ -10,6 +10,8 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'assistant_screen.dart';
 import 'best_places_screen.dart';
+import 'custom_section_screen.dart';
+import '../widgets/smart_network_image.dart';
 import 'details_screens.dart';
 import 'haptic.dart';
 import 'live_map_screen.dart';
@@ -53,7 +55,7 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       _heroBanner(context, l),
                       const SizedBox(height: 24),
-                      _servicesGrid(context, l),
+                      _servicesGrid(context, l, state),
                       const SizedBox(height: 24),
                       _offersSection(context, l, offers),
                       const SizedBox(height: 24),
@@ -204,11 +206,10 @@ class HomeScreen extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              heroImg,
+            SmartNetworkImage(
+              url: heroImg,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) =>
-                  Container(decoration: const BoxDecoration(gradient: TravixoFX.orange)),
+              cacheWidth: 960,
             ),
             Container(
               decoration: BoxDecoration(
@@ -336,7 +337,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   // ==================== 8 Services Grid ====================
-  Widget _servicesGrid(BuildContext context, AppLocalizations l) {
+  Widget _servicesGrid(BuildContext context, AppLocalizations l, AppState state) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final items = [
       (
@@ -399,6 +400,17 @@ class HomeScreen extends StatelessWidget {
         () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => const AssistantScreen()))
       ),
+      for (final sec in state.activeCustomSections)
+        (
+          sec.title(l.isArabic),
+          sec.iconData,
+          sec.color,
+          () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CustomSectionScreen(section: sec),
+                ),
+              )
+        ),
     ];
 
     return Column(
@@ -679,6 +691,8 @@ class HomeScreen extends StatelessWidget {
                   Image.network(
                     h.img(),
                     fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                     errorBuilder: (_, __, ___) =>
                         Container(color: TIColors.navy),
                   ),
@@ -851,6 +865,8 @@ class HomeScreen extends StatelessWidget {
                               Image.network(
                                 kProvinceImgs[p.provinceId] ?? kDemoImg,
                                 fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                                 errorBuilder: (_, __, ___) =>
                                     Container(color: TIColors.navy),
                               ),

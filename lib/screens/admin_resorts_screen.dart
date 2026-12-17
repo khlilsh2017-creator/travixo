@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/resort_model.dart';
+import '../services/image_upload_service.dart';
 import '../services/resort_service.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 
 // ==================== أدوات مساعدة عامة ====================
@@ -190,9 +192,21 @@ class _AdminResortsScreenState extends State<AdminResortsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('إضافة منتجع'),
+        onPressed: () {
+          final allowed =
+              AppState.instance?.additionControls.canAddResorts ?? true;
+          if (!allowed) {
+            _snack(context, 'إضافة المنتجعات مقفلة حالياً من «التحكم بالإضافة»');
+            return;
+          }
+          _openForm();
+        },
+        icon: Icon((AppState.instance?.additionControls.canAddResorts ?? true)
+            ? Icons.add_rounded
+            : Icons.lock_rounded),
+        label: Text((AppState.instance?.additionControls.canAddResorts ?? true)
+            ? 'إضافة منتجع'
+            : 'الإضافة مقفلة'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -278,6 +292,8 @@ class _ResortCard extends StatelessWidget {
                           width: 64,
                           height: 64,
                           fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                           errorBuilder: (_, __, ___) => _imgFallback(theme),
                         )
                       : _imgFallback(theme),
@@ -553,10 +569,8 @@ class _ResortFormScreenState extends State<ResortFormScreen> {
 
   Future<void> _pickFromDevice() async {
     try {
-      final picked = await ImagePicker().pickImage(
+      final picked = await ImageUploadService.pickCompressedImage(
         source: ImageSource.gallery,
-        imageQuality: 75,
-        maxWidth: 1920,
       );
       if (picked == null || !mounted) return;
       setState(() => _newFiles.add(picked));
@@ -851,6 +865,8 @@ class _ImagesSection extends StatelessWidget {
                   width: 84,
                   height: 84,
                   fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                   errorBuilder: (_, __, ___) => SizedBox(
                     width: 84,
                     height: 84,

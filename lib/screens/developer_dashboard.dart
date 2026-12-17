@@ -8,6 +8,7 @@ import '../supabase.dart';
 import '../theme/app_theme.dart';
 import 'admin_crud_screens.dart';
 import 'admin_resorts_screen.dart';
+import 'admin_sections_screen.dart';
 import 'auth_screens.dart';
 import 'notifications_sheet.dart';
 import 'support_chat_screen.dart';
@@ -1856,6 +1857,18 @@ class _DeveloperDashboardState extends State<DeveloperDashboard> {
   Widget _buildCatalogTab(bool ar) {
     String bi(String a, String e) => ar ? a : e;
     final tools = [
+      (
+        Icons.dashboard_customize_rounded,
+        bi('إدارة الأقسام والتحكم بالإضافة', 'Sections & Add Controls'),
+        bi('إضافة أقسام جديدة وعناصرها وقفل/فتح الإضافة لكل قسم',
+            'Add custom sections, items & control adding permissions'),
+        TIColors.orangeDeep,
+        () async {
+          await Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const AdminSectionsScreen()));
+          _loadStats();
+        },
+      ),
       (
         Icons.hotel_rounded,
         bi('إدارة الفنادق والغرف', 'Hotels & Rooms'),

@@ -4,7 +4,7 @@
 
 import 'dart:typed_data';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'image_upload_service.dart';
 
 import '../data/resort_model.dart';
 import '../supabase.dart';
@@ -115,12 +115,13 @@ class ResortService {
   }) async {
     final path =
         'resorts/$resortId/${DateTime.now().millisecondsSinceEpoch}.$ext';
-    await supabase.storage.from(_imagesBucket).uploadBinary(
-          path,
-          bytes,
-          fileOptions: const FileOptions(upsert: true),
-        );
-    return supabase.storage.from(_imagesBucket).getPublicUrl(path);
+    return ImageUploadService.uploadBytes(
+      bytes: bytes,
+      path: path,
+      bucket: _imagesBucket,
+      fallbackBucket: 'avatars',
+      contentType: ext == 'png' ? 'image/png' : 'image/jpeg',
+    );
   }
 
   // ==================== سجل التدقيق ====================

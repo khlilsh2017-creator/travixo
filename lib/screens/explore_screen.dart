@@ -186,6 +186,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 width: 54,
                                 height: 54,
                                 fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                                 errorBuilder: (_, __, ___) => Center(
                                   child: Icon(
                                       switch (r.service) {

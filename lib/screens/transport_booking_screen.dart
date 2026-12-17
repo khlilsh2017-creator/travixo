@@ -29,13 +29,13 @@ class TCar {
 
 const List<TCar> kTransportCars = [
   TCar('لكزس', 'Lexus', 160000, 48000,
-      'https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/2fef5c2a9011.jpg'),
+      'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=700&q=75'),
   TCar('لاند كروزر', 'Land Cruiser', 150000, 40000,
-      'https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c5b816f285c6.jpg'),
+      'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=700&q=75'),
   TCar('برادو', 'Prado', 135000, 35000,
-      'https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/5458819d0c15.jpg'),
+      'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=700&q=75'),
   TCar('فورتشنر', 'Fortuner', 120000, 27000,
-      'https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/79cf350d87de.jpg'),
+      'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=700&q=75'),
 ];
 
 const List<String> kTimeSlots = [
@@ -243,6 +243,8 @@ class _TransportBookingScreenState extends State<TransportBookingScreen> {
                         width: 64,
                         height: 52,
                         fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                         errorBuilder: (_, __, ___) => Container(
                             width: 64,
                             height: 52,

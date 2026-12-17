@@ -166,6 +166,8 @@ class _BestPlacesScreenState extends State<BestPlacesScreen> {
             width: double.infinity,
             child: Image.network(p.img(),
                 fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                 errorBuilder: (_, __, ___) => Container(
                     color: catColor.withOpacity(.2),
                     child: Icon(Icons.landscape,
@@ -342,6 +344,8 @@ class _BestPlacesScreenState extends State<BestPlacesScreen> {
                         width: 46,
                         height: 46,
                         fit: BoxFit.cover,
+                  cacheWidth: 640,
+                  filterQuality: FilterQuality.medium,
                         errorBuilder: (_, __, ___) => Container(
                             width: 46,
                             height: 46,
