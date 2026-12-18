@@ -69,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen>
     super.didChangeDependencies();
     if (!_precached) {
       _precached = true;
-      precacheImage(const AssetImage('logo.png.jpg'), context);
+      precacheImage(const AssetImage('app_icon.png'), context);
     }
   }
 
@@ -98,9 +98,9 @@ class _SplashScreenState extends State<SplashScreen>
       child: Container(
         width: size,
         height: size,
-        color: Colors.white,
+        color: const Color(0xFFF46412),
         child: Image.asset(
-          'logo.png.jpg',
+          'app_icon.png',
           width: size,
           height: size,
           fit: BoxFit.cover,

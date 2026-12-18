@@ -68,12 +68,13 @@ class ImageUploadService {
     String bucket = 'avatars',
     String fallbackBucket = 'avatars',
     String contentType = 'image/jpeg',
+    bool alreadyCompressed = false,
   }) async {
     if (bytes.lengthInBytes > maxBytesAllowed) {
       throw Exception('حجم الصورة كبير جداً (الحد الأقصى 8 ميجابايت)');
     }
 
-    final optimized = await compressIfNeeded(bytes);
+    final optimized = alreadyCompressed ? bytes : await compressIfNeeded(bytes);
 
     Future<String> tryBucket(String targetBucket) async {
       await supabase.storage
@@ -118,6 +119,7 @@ class ImageUploadService {
         path: path,
         bucket: bucket,
         fallbackBucket: 'avatars',
+        alreadyCompressed: true,
       );
       if (context.mounted) {
         final kb = (optimized.lengthInBytes / 1024).round();

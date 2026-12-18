@@ -1,8 +1,10 @@
 // الشاشة الرئيسية — Travixo Advanced UI (مستوحاة من travixo.html)
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/demo_data.dart';
 import '../data/models.dart';
+import '../data/section_model.dart';
 import '../data/places_data.dart';
 import '../data/real_hotels_data.dart';
 import '../l10n/app_localizations.dart';
@@ -196,155 +198,72 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ==================== Hero Banner ====================
+  // ==================== Multi-Slide Animated Hero Banner ====================
   Widget _heroBanner(BuildContext context, AppLocalizations l, AppState state) {
-    final customBanner = state.additionControls.heroBannerUrl.trim();
-    final heroImg = isUsableImageUrl(customBanner)
-        ? customBanner
-        : (kProvinceImgs['sanaa'] ?? kDemoImg);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: SizedBox(
-        height: 245,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            SmartNetworkImage(
-              url: heroImg,
-              fit: BoxFit.cover,
-              cacheWidth: 960,
-            ),
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    const Color(0xFF020617).withOpacity(0.88),
-                    const Color(0xFF020617).withOpacity(0.45),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: TIColors.orangeDeep.withOpacity(0.92),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.auto_awesome,
-                            color: Colors.white, size: 13),
-                        const SizedBox(width: 5),
-                        Text(
-                          l.isArabic
-                              ? 'مرحباً بك في TRAVIXO'
-                              : 'Welcome to TRAVIXO',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l.isArabic
-                        ? 'اكتشف جمال اليمن، وخطط رحلتك بذكاء'
-                        : 'Discover Yemen & Plan Your Trip Smartly',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l.isArabic
-                        ? 'فنادق موثقة، سيارات حديثة، وباقات سياحية في صنعاء وعدن وحضرموت وإب.'
-                        : 'Verified hotels, modern cars, and curated tours across Yemen.',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.88),
-                      fontSize: 12.5,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 8,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Haptics.light();
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                                builder: (_) => const TripPlannerScreen()),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: TIColors.orangeDeep,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          minimumSize: const Size(0, 38),
-                        ),
-                        icon: const Icon(Icons.auto_fix_high, size: 16),
-                        label: Text(
-                          l.isArabic ? 'صمم خطتك الآن' : 'Plan Your Trip',
-                          style: const TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Haptics.light();
-                          if (onNavigateTab != null) onNavigateTab!(1);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withOpacity(0.18),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          minimumSize: const Size(0, 38),
-                        ),
-                        icon: const Icon(Icons.search, size: 16),
-                        label: Text(
-                          l.isArabic ? 'استكشف الوجهات' : 'Explore',
-                          style: const TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
+    final saved = state.additionControls.heroBanners;
+    final customSingle = state.additionControls.heroBannerUrl.trim();
+    final List<HeroBannerSlide> slides;
+    if (saved.isNotEmpty) {
+      slides = saved;
+    } else {
+      final firstImg = isUsableImageUrl(customSingle)
+          ? customSingle
+          : (kProvinceImgs['sanaa'] ?? kDemoImg);
+      slides = [
+        HeroBannerSlide(
+          id: 'def_1',
+          imageUrl: firstImg,
+          badgeAr: 'مرحباً بك في TRAVIXO',
+          badgeEn: 'Welcome to TRAVIXO',
+          titleAr: 'اكتشف جمال اليمن، وخطط رحلتك بذكاء',
+          titleEn: 'Discover Yemen & Plan Your Trip Smartly',
+          subtitleAr:
+              'فنادق موثقة، سيارات حديثة، وباقات سياحية في صنعاء وعدن وحضرموت وإب.',
+          subtitleEn:
+              'Verified hotels, modern cars, and curated tours across Yemen.',
         ),
-      ),
+        HeroBannerSlide(
+          id: 'def_2',
+          imageUrl: kHotelImgs['h1'] ?? kDemoImg,
+          badgeAr: 'شاليهات ومنتجعات مختارة',
+          badgeEn: 'Resorts & Chalets',
+          titleAr: 'استمتع بأرقى المنتجعات والشاليهات العائلية',
+          titleEn: 'Enjoy Top Family Resorts & Private Chalets',
+          subtitleAr:
+              'احجز استراحتك أو شاليهك بسهولة مع صور حقيقية وتواصل مباشر.',
+          subtitleEn:
+              'Book your resort or chalet with verified details and direct contact.',
+        ),
+        HeroBannerSlide(
+          id: 'def_3',
+          imageUrl: kCarImgs['c1'] ?? kDemoImg,
+          badgeAr: 'أسطول حديث وسائقون محترفون',
+          badgeEn: 'Modern Fleet & Drivers',
+          titleAr: 'تنقل براحة وأمان بين جميع المحافظات',
+          titleEn: 'Travel Safely & Comfortably Across Provinces',
+          subtitleAr:
+              'تأجير سيارات بسائق أو بدون، واستقبال مطار وخدمة دعم على مدار الساعة.',
+          subtitleEn:
+              'Car rentals with or without driver, airport pickup & 24/7 support.',
+        ),
+      ];
+    }
+    return _HeroBannerCarousel(
+      slides: slides,
+      l: l,
+      onExplore: () {
+        if (onNavigateTab != null) onNavigateTab!(1);
+      },
     );
   }
 
-  // ==================== 8 Services Grid ====================
-  Widget _servicesGrid(BuildContext context, AppLocalizations l, AppState state) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final items = [
-      (
+  // ==================== Main Services Grid (Ordered + Optional Show More after 8) ====================
+  Widget _servicesGrid(
+      BuildContext context, AppLocalizations l, AppState state) {
+    final controls = state.additionControls;
+
+    final Map<String, (String, IconData, Color, VoidCallback)> builtInMap = {
+      'tours': (
         l.isArabic ? 'الرحلات' : 'Tours',
         Icons.luggage_rounded,
         TIColors.cardTrips,
@@ -352,7 +271,7 @@ class HomeScreen extends StatelessWidget {
             builder: (_) =>
                 const DetailsScreen(service: ServiceType.tour, targetId: 'list')))
       ),
-      (
+      'rent_car': (
         l.isArabic ? 'تأجير السيارات' : 'Car Rental',
         Icons.directions_car_rounded,
         TIColors.cardRent,
@@ -360,7 +279,7 @@ class HomeScreen extends StatelessWidget {
             builder: (_) => const DetailsScreen(
                 service: ServiceType.rentCar, targetId: 'list')))
       ),
-      (
+      'hotels': (
         l.isArabic ? 'فنادق' : 'Hotels',
         Icons.apartment_rounded,
         TIColors.cardHotels,
@@ -368,41 +287,47 @@ class HomeScreen extends StatelessWidget {
             builder: (_) => const DetailsScreen(
                 service: ServiceType.hotel, targetId: 'list')))
       ),
-      (
+      'planner': (
         l.isArabic ? 'مخطط الرحلات' : 'Planner',
         Icons.auto_fix_high_rounded,
         TIColors.cardPlans,
         () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => const TripPlannerScreen()))
       ),
-      (
+      'resorts': (
         l.isArabic ? 'منتجعات' : 'Resorts',
         Icons.pool_rounded,
         TIColors.cardResorts,
-        () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => const ResortsPublicScreen()))
+        () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ResortsPublicScreen()))
       ),
-      (
+      'best_places': (
         l.isArabic ? 'أفضل الأماكن' : 'Best Places',
         Icons.account_balance_rounded,
         TIColors.cardPlaces,
         () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => const BestPlacesScreen()))
       ),
-      (
+      'live_map': (
         l.isArabic ? 'الخريطة الحية' : 'Live Map',
         Icons.map_rounded,
         TIColors.cardMap,
         () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => const LiveMapScreen()))
       ),
-      (
+      'ai_assistant': (
         l.isArabic ? 'المساعد الذكي' : 'AI Assistant',
         Icons.smart_toy_rounded,
         TIColors.cardAssistant,
         () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => const AssistantScreen()))
       ),
+    };
+
+    final items = <(String, IconData, Color, VoidCallback)>[
+      for (final key in controls.effectiveBuiltInOrder)
+        if (controls.isBuiltInVisible(key) && builtInMap.containsKey(key))
+          builtInMap[key]!,
       for (final sec in state.activeCustomSections)
         (
           sec.title(l.isArabic),
@@ -416,95 +341,10 @@ class HomeScreen extends StatelessWidget {
         ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              l.isArabic ? 'الخدمات الرئيسية' : 'Main Services',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            ),
-            Text(
-              l.isArabic ? 'تجربة متكاملة' : 'All-in-one',
-              style:
-                  TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final cols = constraints.maxWidth >= 820 ? 8 : 4;
-            const spacing = 10.0;
-            final itemWidth =
-                (constraints.maxWidth - (cols - 1) * spacing) / cols;
-            return Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: items.map((item) {
-                return SizedBox(
-                  width: itemWidth,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () {
-                      Haptics.light();
-                      item.$4();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: isDark
-                              ? TIColors.darkLine
-                              : const Color(0xFFF1F5F9),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.03),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          )
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: item.$3.withOpacity(isDark ? 0.20 : 0.12),
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Icon(item.$2, color: item.$3, size: 22),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            item.$1,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              height: 1.2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            );
-          },
-        ),
-      ],
+    return _MainServicesGrid(
+      items: items,
+      l: l,
+      collapseAfterEight: controls.collapseServicesAfterEight,
     );
   }
 
@@ -1021,6 +861,438 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// بانر رئيسي متعدد ومتحرك تلقائياً (يدعم السحب، النقاط التفاعلية، والأسهم)
+class _HeroBannerCarousel extends StatefulWidget {
+  final List<HeroBannerSlide> slides;
+  final AppLocalizations l;
+  final VoidCallback onExplore;
+
+  const _HeroBannerCarousel({
+    required this.slides,
+    required this.l,
+    required this.onExplore,
+  });
+
+  @override
+  State<_HeroBannerCarousel> createState() => _HeroBannerCarouselState();
+}
+
+class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
+  late final PageController _controller;
+  Timer? _timer;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController();
+    _startAutoPlay();
+  }
+
+  void _startAutoPlay() {
+    _timer?.cancel();
+    if (widget.slides.length <= 1) return;
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_controller.hasClients) return;
+      final next = (_index + 1) % widget.slides.length;
+      _controller.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeroBannerCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.slides.length != widget.slides.length) {
+      if (_index >= widget.slides.length) _index = 0;
+      _startAutoPlay();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int page) {
+    if (!_controller.hasClients) return;
+    final target = page % widget.slides.length;
+    _controller.animateToPage(
+      target < 0 ? widget.slides.length - 1 : target,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = widget.l;
+    final slides = widget.slides;
+    final isWide = MediaQuery.of(context).size.width >= 760;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        height: 255,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PageView.builder(
+              controller: _controller,
+              itemCount: slides.length,
+              onPageChanged: (i) => setState(() => _index = i),
+              itemBuilder: (context, idx) {
+                final s = slides[idx];
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    SmartNetworkImage(
+                      url: s.imageUrl,
+                      fit: BoxFit.cover,
+                      cacheWidth: 960,
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            const Color(0xFF020617).withOpacity(0.90),
+                            const Color(0xFF020617).withOpacity(0.45),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 34),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (s.badge(l.isArabic).isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: TIColors.orangeDeep.withOpacity(0.92),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.auto_awesome,
+                                      color: Colors.white, size: 13),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    s.badge(l.isArabic),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 8),
+                          Text(
+                            s.title(l.isArabic),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w900,
+                              height: 1.25,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (s.subtitle(l.isArabic).isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              s.subtitle(l.isArabic),
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.88),
+                                fontSize: 12.5,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              ElevatedButton.icon(
+                                onPressed: () {
+                                  Haptics.light();
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const TripPlannerScreen(),
+                                    ),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: TIColors.orangeDeep,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  minimumSize: const Size(0, 38),
+                                ),
+                                icon: const Icon(Icons.auto_fix_high, size: 16),
+                                label: Text(
+                                  l.isArabic ? 'صمم خطتك الآن' : 'Plan Your Trip',
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                              ElevatedButton.icon(
+                                onPressed: () {
+                                  Haptics.light();
+                                  widget.onExplore();
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor:
+                                      Colors.white.withOpacity(0.18),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  minimumSize: const Size(0, 38),
+                                ),
+                                icon: const Icon(Icons.search, size: 16),
+                                label: Text(
+                                  l.isArabic ? 'استكشف الوجهات' : 'Explore',
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            if (slides.length > 1) ...[
+              Positioned(
+                bottom: 12,
+                left: 0,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(slides.length, (i) {
+                    final active = i == _index;
+                    return GestureDetector(
+                      onTap: () => _goTo(i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 260),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        height: 7,
+                        width: active ? 24 : 7,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? TIColors.orange
+                              : Colors.white.withOpacity(0.5),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+              if (isWide) ...[
+                Positioned(
+                  right: 12,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _navArrow(Icons.chevron_right_rounded,
+                        () => _goTo(_index - 1)),
+                  ),
+                ),
+                Positioned(
+                  left: 12,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: _navArrow(Icons.chevron_left_rounded,
+                        () => _goTo(_index + 1)),
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _navArrow(IconData icon, VoidCallback onTap) {
+    return Material(
+      color: Colors.black.withOpacity(0.35),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(icon, color: Colors.white, size: 22),
+        ),
+      ),
+    );
+  }
+}
+
+/// شبكة الخدمات الرئيسية مع خيار تحويل البطاقة الثامنة إلى «عرض المزيد»
+class _MainServicesGrid extends StatefulWidget {
+  final List<(String, IconData, Color, VoidCallback)> items;
+  final AppLocalizations l;
+  final bool collapseAfterEight;
+
+  const _MainServicesGrid({
+    required this.items,
+    required this.l,
+    required this.collapseAfterEight,
+  });
+
+  @override
+  State<_MainServicesGrid> createState() => _MainServicesGridState();
+}
+
+class _MainServicesGridState extends State<_MainServicesGrid> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = widget.l;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final shouldCollapse =
+        widget.collapseAfterEight && widget.items.length > 8 && !_expanded;
+    final visibleItems = shouldCollapse
+        ? widget.items.take(7).toList()
+        : List<(String, IconData, Color, VoidCallback)>.from(widget.items);
+
+    final extraCount = widget.items.length - 7;
+
+    if (shouldCollapse) {
+      visibleItems.add((
+        l.isArabic ? 'عرض المزيد (+$extraCount)' : 'Show More (+$extraCount)',
+        Icons.grid_view_rounded,
+        TIColors.orangeDeep,
+        () => setState(() => _expanded = true),
+      ));
+    } else if (widget.collapseAfterEight &&
+        widget.items.length > 8 &&
+        _expanded) {
+      visibleItems.add((
+        l.isArabic ? 'عرض أقل' : 'Show Less',
+        Icons.expand_less_rounded,
+        TIColors.orangeDeep,
+        () => setState(() => _expanded = false),
+      ));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              l.isArabic ? 'الخدمات الرئيسية' : 'Main Services',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+            Text(
+              l.isArabic ? 'تجربة متكاملة' : 'All-in-one',
+              style:
+                  TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cols = constraints.maxWidth >= 820 ? 8 : 4;
+            const spacing = 10.0;
+            final itemWidth =
+                (constraints.maxWidth - (cols - 1) * spacing) / cols;
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: visibleItems.map((item) {
+                return SizedBox(
+                  width: itemWidth,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () {
+                      Haptics.light();
+                      item.$4();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).cardColor,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: isDark
+                              ? TIColors.darkLine
+                              : const Color(0xFFF1F5F9),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.03),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          )
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: item.$3.withOpacity(isDark ? 0.20 : 0.12),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Icon(item.$2, color: item.$3, size: 22),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            item.$1,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );

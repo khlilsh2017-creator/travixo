@@ -311,7 +311,91 @@ class SectionItem {
   }
 }
 
-/// إعدادات التحكم بالإضافة وصورة البانر الرئيسي
+/// المفاتيح الافتراضية للخدمات الرئيسية الـ 8 الموجودة مسبقاً (للتحكم بترتيبها وإظهارها/إخفائها)
+const List<String> kDefaultBuiltInServiceOrder = [
+  'tours',
+  'rent_car',
+  'hotels',
+  'planner',
+  'resorts',
+  'best_places',
+  'live_map',
+  'ai_assistant',
+];
+
+const Map<String, String> kBuiltInServiceNamesAr = {
+  'tours': 'الرحلات',
+  'rent_car': 'تأجير السيارات',
+  'hotels': 'فنادق',
+  'planner': 'مخطط الرحلات',
+  'resorts': 'منتجعات',
+  'best_places': 'أفضل الأماكن',
+  'live_map': 'الخريطة الحية',
+  'ai_assistant': 'المساعد الذكي',
+};
+
+const Map<String, IconData> kBuiltInServiceIcons = {
+  'tours': Icons.luggage_rounded,
+  'rent_car': Icons.directions_car_rounded,
+  'hotels': Icons.apartment_rounded,
+  'planner': Icons.auto_fix_high_rounded,
+  'resorts': Icons.pool_rounded,
+  'best_places': Icons.account_balance_rounded,
+  'live_map': Icons.map_rounded,
+  'ai_assistant': Icons.smart_toy_rounded,
+};
+
+/// شريحة بانر متحرك في الواجهة الرئيسية
+class HeroBannerSlide {
+  final String id;
+  final String imageUrl;
+  final String badgeAr;
+  final String badgeEn;
+  final String titleAr;
+  final String titleEn;
+  final String subtitleAr;
+  final String subtitleEn;
+
+  const HeroBannerSlide({
+    required this.id,
+    required this.imageUrl,
+    this.badgeAr = 'مرحباً بك في TRAVIXO',
+    this.badgeEn = 'Welcome to TRAVIXO',
+    this.titleAr = 'اكتشف جمال اليمن، وخطط رحلتك بذكاء',
+    this.titleEn = 'Discover Yemen & Plan Your Trip Smartly',
+    this.subtitleAr = 'فنادق موثقة، سيارات حديثة، ومنتجعات وشاليهات مختارة.',
+    this.subtitleEn = 'Verified hotels, modern cars, resorts & chalets.',
+  });
+
+  String badge(bool ar) => ar ? badgeAr : (badgeEn.isNotEmpty ? badgeEn : badgeAr);
+  String title(bool ar) => ar ? titleAr : (titleEn.isNotEmpty ? titleEn : titleAr);
+  String subtitle(bool ar) =>
+      ar ? subtitleAr : (subtitleEn.isNotEmpty ? subtitleEn : subtitleAr);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'image_url': imageUrl,
+        'badge_ar': badgeAr,
+        'badge_en': badgeEn,
+        'title_ar': titleAr,
+        'title_en': titleEn,
+        'subtitle_ar': subtitleAr,
+        'subtitle_en': subtitleEn,
+      };
+
+  factory HeroBannerSlide.fromMap(Map<String, dynamic> m) => HeroBannerSlide(
+        id: m['id']?.toString() ?? '',
+        imageUrl: m['image_url']?.toString() ?? '',
+        badgeAr: m['badge_ar']?.toString() ?? 'مرحباً بك في TRAVIXO',
+        badgeEn: m['badge_en']?.toString() ?? 'Welcome to TRAVIXO',
+        titleAr: m['title_ar']?.toString() ?? 'اكتشف جمال اليمن، وخطط رحلتك بذكاء',
+        titleEn: m['title_en']?.toString() ?? 'Discover Yemen & Plan Your Trip Smartly',
+        subtitleAr: m['subtitle_ar']?.toString() ?? '',
+        subtitleEn: m['subtitle_en']?.toString() ?? '',
+      );
+}
+
+/// إعدادات التحكم بالإضافة والبانرات المتحركة
 class AdditionControls {
   final bool globalAddingEnabled;
   final bool allowAddHotels;
@@ -322,6 +406,10 @@ class AdditionControls {
   final bool allowAddCustomSections;
   final bool requireReviewBeforePublish;
   final String heroBannerUrl;
+  final List<HeroBannerSlide> heroBanners;
+  final List<String> builtInServiceOrder;
+  final List<String> hiddenBuiltInServices;
+  final bool collapseServicesAfterEight;
 
   const AdditionControls({
     this.globalAddingEnabled = true,
@@ -333,6 +421,10 @@ class AdditionControls {
     this.allowAddCustomSections = true,
     this.requireReviewBeforePublish = false,
     this.heroBannerUrl = '',
+    this.heroBanners = const [],
+    this.builtInServiceOrder = kDefaultBuiltInServiceOrder,
+    this.hiddenBuiltInServices = const [],
+    this.collapseServicesAfterEight = true,
   });
 
   bool get canAddHotels => globalAddingEnabled && allowAddHotels;
@@ -342,6 +434,23 @@ class AdditionControls {
   bool get canAddOffers => globalAddingEnabled && allowAddOffers;
   bool get canAddCustomSections =>
       globalAddingEnabled && allowAddCustomSections;
+
+  /// الترتيب الفعّال للخدمات الرئيسية الأساسية مع ضمان وجود جميع المفاتيح
+  List<String> get effectiveBuiltInOrder {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final k in builtInServiceOrder) {
+      if (kDefaultBuiltInServiceOrder.contains(k) && seen.add(k)) {
+        out.add(k);
+      }
+    }
+    for (final k in kDefaultBuiltInServiceOrder) {
+      if (seen.add(k)) out.add(k);
+    }
+    return out;
+  }
+
+  bool isBuiltInVisible(String key) => !hiddenBuiltInServices.contains(key);
 
   AdditionControls copyWith({
     bool? globalAddingEnabled,
@@ -353,6 +462,10 @@ class AdditionControls {
     bool? allowAddCustomSections,
     bool? requireReviewBeforePublish,
     String? heroBannerUrl,
+    List<HeroBannerSlide>? heroBanners,
+    List<String>? builtInServiceOrder,
+    List<String>? hiddenBuiltInServices,
+    bool? collapseServicesAfterEight,
   }) {
     return AdditionControls(
       globalAddingEnabled: globalAddingEnabled ?? this.globalAddingEnabled,
@@ -366,6 +479,12 @@ class AdditionControls {
       requireReviewBeforePublish:
           requireReviewBeforePublish ?? this.requireReviewBeforePublish,
       heroBannerUrl: heroBannerUrl ?? this.heroBannerUrl,
+      heroBanners: heroBanners ?? this.heroBanners,
+      builtInServiceOrder: builtInServiceOrder ?? this.builtInServiceOrder,
+      hiddenBuiltInServices:
+          hiddenBuiltInServices ?? this.hiddenBuiltInServices,
+      collapseServicesAfterEight:
+          collapseServicesAfterEight ?? this.collapseServicesAfterEight,
     );
   }
 
@@ -379,6 +498,10 @@ class AdditionControls {
         'allow_add_custom_sections': allowAddCustomSections,
         'require_review_before_publish': requireReviewBeforePublish,
         'hero_banner_url': heroBannerUrl,
+        'hero_banners': heroBanners.map((b) => b.toJson()).toList(),
+        'builtin_service_order': effectiveBuiltInOrder,
+        'hidden_builtin_services': hiddenBuiltInServices,
+        'collapse_services_after_eight': collapseServicesAfterEight,
       };
 
   factory AdditionControls.fromMap(Map<String, dynamic> m) {
@@ -392,6 +515,18 @@ class AdditionControls {
       allowAddCustomSections: m['allow_add_custom_sections'] != false,
       requireReviewBeforePublish: m['require_review_before_publish'] == true,
       heroBannerUrl: m['hero_banner_url']?.toString() ?? '',
+      heroBanners: (m['hero_banners'] is List)
+          ? (m['hero_banners'] as List)
+              .map((e) => HeroBannerSlide.fromMap(Map<String, dynamic>.from(e as Map)))
+              .toList()
+          : const [],
+      builtInServiceOrder: (m['builtin_service_order'] is List)
+          ? List<String>.from((m['builtin_service_order'] as List).map((e) => e.toString()))
+          : kDefaultBuiltInServiceOrder,
+      hiddenBuiltInServices: (m['hidden_builtin_services'] is List)
+          ? List<String>.from((m['hidden_builtin_services'] as List).map((e) => e.toString()))
+          : const [],
+      collapseServicesAfterEight: m['collapse_services_after_eight'] != false,
     );
   }
 }

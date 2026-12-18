@@ -800,17 +800,180 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen>
         ),
         const SizedBox(height: 14),
         _controlCard(
-          title: 'صورة البانر الرئيسي (الواجهة الرئيسية)',
+          title: 'التحكم بعرض وترتيب الخدمات الرئيسية الأساسية',
           children: [
-            if (controls.heroBannerUrl.trim().isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: SmartNetworkImage(
-                  url: controls.heroBannerUrl.trim(),
-                  height: 130,
-                  width: double.infinity,
-                  cacheWidth: 640,
-                  borderRadius: BorderRadius.circular(14),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: TIColors.orangeDeep.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.view_module_rounded,
+                    color: TIColors.orangeDeep, size: 20),
+              ),
+              title: const Text(
+                'تفعيل زر «عرض المزيد» إذا زادت عن 8 خدمات',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+              ),
+              subtitle: const Text(
+                'اختياري: عند التفعيل تظهر 7 خدمات والبطاقة الثامنة «عرض المزيد»، وعند الإيقاف تظهر كل الخدمات مباشرة',
+                style: TextStyle(fontSize: 11.5),
+              ),
+              value: controls.collapseServicesAfterEight,
+              onChanged: (v) =>
+                  update(controls.copyWith(collapseServicesAfterEight: v)),
+            ),
+            const Divider(height: 16),
+            for (var i = 0; i < controls.effectiveBuiltInOrder.length; i++) ...[
+              Builder(builder: (_) {
+                final order = controls.effectiveBuiltInOrder;
+                final key = order[i];
+                final visible = controls.isBuiltInVisible(key);
+                final label = kBuiltInServiceNamesAr[key] ?? key;
+                final icon = kBuiltInServiceIcons[key] ?? Icons.apps_rounded;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      Icon(icon,
+                          size: 20,
+                          color: visible ? TIColors.orangeDeep : Colors.grey),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                            color: visible ? null : Colors.grey,
+                            decoration: visible
+                                ? null
+                                : TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ),
+                      if (i > 0)
+                        IconButton(
+                          tooltip: 'تقديم للأعلى',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                          onPressed: () {
+                            final next = List<String>.from(order);
+                            final moved = next.removeAt(i);
+                            next.insert(i - 1, moved);
+                            update(controls.copyWith(builtInServiceOrder: next));
+                          },
+                        ),
+                      if (i < order.length - 1)
+                        IconButton(
+                          tooltip: 'تأخير للأسفل',
+                          visualDensity: VisualDensity.compact,
+                          icon:
+                              const Icon(Icons.arrow_downward_rounded, size: 18),
+                          onPressed: () {
+                            final next = List<String>.from(order);
+                            final moved = next.removeAt(i);
+                            next.insert(i + 1, moved);
+                            update(controls.copyWith(builtInServiceOrder: next));
+                          },
+                        ),
+                      Switch.adaptive(
+                        value: visible,
+                        onChanged: (v) {
+                          final hidden =
+                              List<String>.from(controls.hiddenBuiltInServices);
+                          if (v) {
+                            hidden.remove(key);
+                          } else if (!hidden.contains(key)) {
+                            hidden.add(key);
+                          }
+                          update(
+                              controls.copyWith(hiddenBuiltInServices: hidden));
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => update(controls.copyWith(
+                builtInServiceOrder: kDefaultBuiltInServiceOrder,
+                hiddenBuiltInServices: const [],
+              )),
+              icon: const Icon(Icons.restore_rounded, size: 18),
+              label: const Text('استعادة الترتيب والإظهار الافتراضي'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _controlCard(
+          title: 'البانرات المتحركة في الواجهة الرئيسية (${controls.heroBanners.length})',
+          children: [
+            Text(
+              'أضف عدة صور وعناوين لتتحرك تلقائياً في أعلى الصفحة الرئيسية (تُضغط الصور تلقائياً قبل الرفع).',
+              style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+            ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < controls.heroBanners.length; i++)
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context).dividerColor.withOpacity(0.5),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    SmartNetworkImage(
+                      url: controls.heroBanners[i].imageUrl,
+                      width: 68,
+                      height: 48,
+                      cacheWidth: 200,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            controls.heroBanners[i].titleAr,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w800, fontSize: 13),
+                          ),
+                          if (controls.heroBanners[i].subtitleAr.isNotEmpty)
+                            Text(
+                              controls.heroBanners[i].subtitleAr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Theme.of(context).hintColor),
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'حذف البانر',
+                      icon: const Icon(Icons.delete_outline_rounded,
+                          color: TIColors.danger, size: 20),
+                      onPressed: () {
+                        final list =
+                            List<HeroBannerSlide>.from(controls.heroBanners)
+                              ..removeAt(i);
+                        update(controls.copyWith(heroBanners: list));
+                      },
+                    ),
+                  ],
                 ),
               ),
             Wrap(
@@ -818,25 +981,18 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen>
               runSpacing: 8,
               children: [
                 FilledButton.icon(
-                  onPressed: () async {
-                    final url = await ImageUploadService.pickAndUpload(
-                      context,
-                      prefix: 'hero_banner',
-                      bucket: 'section-images',
-                    );
-                    if (url != null) {
-                      await update(controls.copyWith(heroBannerUrl: url));
-                    }
-                  },
-                  icon: const Icon(Icons.upload_rounded, size: 18),
-                  label: const Text('تغيير صورة البانر (مضغوطة)'),
+                  onPressed: () => _openAddBannerDialog(controls, update),
+                  icon: const Icon(Icons.add_photo_alternate_rounded, size: 18),
+                  label: const Text('إضافة بانر متحرك'),
                 ),
-                if (controls.heroBannerUrl.trim().isNotEmpty)
+                if (controls.heroBanners.isNotEmpty)
                   OutlinedButton.icon(
-                    onPressed: () =>
-                        update(controls.copyWith(heroBannerUrl: '')),
+                    onPressed: () => update(controls.copyWith(
+                      heroBanners: const [],
+                      heroBannerUrl: '',
+                    )),
                     icon: const Icon(Icons.restore_rounded, size: 18),
-                    label: const Text('استعادة الافتراضية'),
+                    label: const Text('استعادة البانرات الافتراضية'),
                   ),
               ],
             ),
@@ -861,6 +1017,175 @@ class _AdminSectionsScreenState extends State<AdminSectionsScreen>
         ),
       ],
     );
+  }
+
+
+  Future<void> _openAddBannerDialog(
+    AdditionControls controls,
+    Future<void> Function(AdditionControls next) update,
+  ) async {
+    final imgCtrl = TextEditingController();
+    final badgeCtrl = TextEditingController(text: 'عروض TRAVIXO');
+    final titleCtrl = TextEditingController();
+    final subCtrl = TextEditingController();
+    bool uploading = false;
+
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            18,
+            18,
+            MediaQuery.of(ctx).viewInsets.bottom + 18,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'إضافة بانر متحرك جديد',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: imgCtrl,
+                  builder: (_, val, __) {
+                    if (val.text.trim().isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: SmartNetworkImage(
+                        url: val.text.trim(),
+                        height: 135,
+                        width: double.infinity,
+                        cacheWidth: 640,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    );
+                  },
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: imgCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'رابط صورة البانر *',
+                          hintText: 'https://...',
+                          prefixIcon: Icon(Icons.link_rounded, size: 18),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      onPressed: uploading
+                          ? null
+                          : () async {
+                              setS(() => uploading = true);
+                              final url =
+                                  await ImageUploadService.pickAndUpload(
+                                ctx,
+                                prefix: 'banner',
+                                bucket: 'section-images',
+                              );
+                              if (url != null) imgCtrl.text = url;
+                              if (ctx.mounted) setS(() => uploading = false);
+                            },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      icon: uploading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.upload_rounded, size: 18),
+                      label: const Text('رفع'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: badgeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'شارة صغيرة أعلى العنوان',
+                    prefixIcon: Icon(Icons.auto_awesome_rounded, size: 18),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'العنوان الرئيسي للبانر *',
+                    hintText: 'مثال: عروض الصيف على الشاليهات والمنتجعات',
+                    prefixIcon: Icon(Icons.title_rounded, size: 18),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: subCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'وصف مختصر (اختياري)',
+                    prefixIcon: Icon(Icons.notes_rounded, size: 18),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      if (imgCtrl.text.trim().isEmpty ||
+                          titleCtrl.text.trim().isEmpty) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          const SnackBar(
+                              content:
+                                  Text('يرجى إضافة صورة وعنوان للبانر أولاً')),
+                        );
+                        return;
+                      }
+                      Navigator.pop(ctx, true);
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: TIColors.orangeDeep,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    icon: const Icon(Icons.save_rounded),
+                    label: const Text('حفظ وإضافة للبانر المتحرك'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (ok == true) {
+      final slide = HeroBannerSlide(
+        id: 'bn_${DateTime.now().millisecondsSinceEpoch}',
+        imageUrl: imgCtrl.text.trim(),
+        badgeAr: badgeCtrl.text.trim(),
+        badgeEn: badgeCtrl.text.trim(),
+        titleAr: titleCtrl.text.trim(),
+        titleEn: titleCtrl.text.trim(),
+        subtitleAr: subCtrl.text.trim(),
+        subtitleEn: subCtrl.text.trim(),
+      );
+      final next = List<HeroBannerSlide>.from(controls.heroBanners)..add(slide);
+      await update(controls.copyWith(heroBanners: next));
+      _snack('تمت إضافة البانر المتحرك بنجاح');
+    }
   }
 
   Widget _controlCard({required String title, required List<Widget> children}) {
