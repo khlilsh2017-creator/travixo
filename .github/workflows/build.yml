@@ -22,6 +22,40 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Use Google Maven Central Mirror (Avoid 429)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          gradle.beforeSettings { settings ->
+            settings.pluginManagement.repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+          }
+          gradle.allprojects {
+            buildscript.repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+            repositories.all { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2')
+              }
+            }
+          }
+          EOF
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -39,22 +73,67 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Brand as Travixo (Android + Web)
+      - name: Brand as Travixo (Android + Web + Orange Icon)
         run: |
           sed -i 's/android:label=".*"/android:label="Travixo"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon' android/app/src/main/AndroidManifest.xml || sed -i 's|android:icon="@mipmap/ic_launcher"|android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"|' android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+
           sed -i 's|<title>.*</title>|<title>Travixo</title>|' web/index.html
+          sed -i 's|href="favicon.png"|href="favicon.png?v=orange"|g' web/index.html
+          sed -i 's|href="icons/Icon-192.png"|href="icons/Icon-192.png?v=orange"|g' web/index.html
           sed -i 's/"name": ".*"/"name": "Travixo"/' web/manifest.json
           sed -i 's/"short_name": ".*"/"short_name": "Travixo"/' web/manifest.json
           sed -i 's/"theme_color": ".*"/"theme_color": "#EA580C"/' web/manifest.json
+          sed -i 's/"background_color": ".*"/"background_color": "#F46412"/' web/manifest.json
           sed -i 's/apple-mobile-web-app-title" content="[^"]*"/apple-mobile-web-app-title" content="Travixo"/' web/index.html
           sed -i 's|</head>|<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><script>if("serviceWorker" in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));}</script></head>|' web/index.html
+
+          # تثبيت أيقونة Travixo البرتقالية الجاهزة مباشرة على Android APK و Web بدون أي أدوات خارجية
+          if [ -d "assets/icons" ]; then
+            mkdir -p android/app/src/main/res/mipmap-mdpi                      android/app/src/main/res/mipmap-hdpi                      android/app/src/main/res/mipmap-xhdpi                      android/app/src/main/res/mipmap-xxhdpi                      android/app/src/main/res/mipmap-xxxhdpi                      android/app/src/main/res/mipmap-anydpi-v26                      android/app/src/main/res/drawable-xxxhdpi                      android/app/src/main/res/values                      web/icons
+
+            cp -f assets/icons/ic_launcher_48.png  android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_72.png  android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_96.png  android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_144.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            cp -f assets/icons/ic_launcher_foreground_432.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png
+
+            cat << 'XMLEOF' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#F46412</color>
+          </resources>
+          XMLEOF
+
+            cat << 'XMLEOF' > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XMLEOF
+
+            cp -f assets/icons/favicon.png  web/favicon.png
+            cp -f assets/icons/Icon-192.png web/icons/Icon-192.png
+            cp -f assets/icons/Icon-512.png web/icons/Icon-512.png
+            cp -f assets/icons/Icon-192.png web/icons/Icon-maskable-192.png
+            cp -f assets/icons/Icon-512.png web/icons/Icon-maskable-512.png
+            echo "Applied pre-generated orange Travixo icons successfully!"
+          fi
 
       - name: Find Dart errors
         run: flutter analyze --no-pub --no-fatal-infos
 
       - name: Build APK
-        run: flutter build apk --release
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release && break
+            echo "Build APK attempt $i failed, retrying in 10s..."
+            sleep 10
+          done
+          test -f build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
